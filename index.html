@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>长截图证据分页工具</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="page">
+    <h1>微信长截图分页打印工具（证据版）</h1>
+    <p class="subtitle">本地处理，不上传；支持页间重叠、分页线拖拽微调、A4 PDF 导出。</p>
+
+    <section class="panel controls">
+      <div class="control">
+        <label for="fileInput">1. 上传长截图</label>
+        <input id="fileInput" type="file" accept="image/*">
+      </div>
+
+      <div class="row">
+        <div class="control">
+          <label for="presetMode">2. 模式</label>
+          <select id="presetMode">
+            <option value="economy">节省纸张（90%）</option>
+            <option value="standard" selected>标准（100%）</option>
+            <option value="hd">高清导出（100% 无损）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="scalePercent">缩放（70-100）</label>
+          <input id="scalePercent" type="number" min="70" max="100" step="1" value="100">
+        </div>
+        <div class="control">
+          <label for="overlapPercent">页间重叠（%）</label>
+          <input id="overlapPercent" type="number" min="3" max="30" step="1" value="10">
+        </div>
+        <div class="control">
+          <label for="segmentsPerSheet">每张A4段数</label>
+          <input id="segmentsPerSheet" type="number" min="1" max="6" step="1" value="1">
+        </div>
+        <div class="control">
+          <label for="segmentGap">段间距(mm)</label>
+          <input id="segmentGap" type="number" min="0" max="20" step="1" value="4">
+        </div>
+        <div class="control">
+          <label for="layoutMode">排版方向</label>
+          <select id="layoutMode">
+            <option value="vertical" selected>上下排版</option>
+            <option value="horizontal">左右排版（两列）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="horizontalCols">左右列数</label>
+          <select id="horizontalCols">
+            <option value="2" selected>2 列</option>
+            <option value="3">3 列</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="safeCutMode">防截断优化</label>
+          <select id="safeCutMode">
+            <option value="on" selected>开启（推荐）</option>
+            <option value="off">关闭（更快）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="cropEnabled">手动裁剪聊天区域</label>
+          <select id="cropEnabled">
+            <option value="off" selected>关闭</option>
+            <option value="on">开启（拖动四边）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label>&nbsp;</label>
+          <button id="resetCropBtn" type="button">重置裁剪框</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="control">
+          <label for="marginTop">上边距(mm)</label>
+          <input id="marginTop" type="number" min="0" max="40" step="1" value="12">
+        </div>
+        <div class="control">
+          <label for="marginBottom">下边距(mm)</label>
+          <input id="marginBottom" type="number" min="0" max="40" step="1" value="12">
+        </div>
+        <div class="control">
+          <label for="marginLeft">左边距(mm)</label>
+          <input id="marginLeft" type="number" min="0" max="40" step="1" value="12">
+        </div>
+        <div class="control">
+          <label for="marginRight">右边距(mm)</label>
+          <input id="marginRight" type="number" min="0" max="40" step="1" value="12">
+        </div>
+        <div class="control">
+          <label for="bindingLeft">装订预留(mm)</label>
+          <input id="bindingLeft" type="number" min="0" max="30" step="1" value="6">
+        </div>
+        <div class="control">
+          <label for="dateMode">页眉日期</label>
+          <select id="dateMode">
+            <option value="auto" selected>自动识别</option>
+            <option value="manual">手动输入</option>
+            <option value="off">关闭页眉日期</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="manualDate">手动日期(可选)</label>
+          <input id="manualDate" type="text" placeholder="例如 2026-02-12">
+        </div>
+        <div class="control">
+          <label for="headerHeight">页眉高度(mm)</label>
+          <input id="headerHeight" type="number" min="6" max="20" step="1" value="9">
+        </div>
+        <div class="control">
+          <label for="autoScrollMode">录屏自动滚动</label>
+          <select id="autoScrollMode">
+            <option value="off" selected>关闭</option>
+            <option value="on">开启（仅浏览器页面）</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="autoScrollStep">滚动步长(px/次)</label>
+          <input id="autoScrollStep" type="number" min="20" max="400" step="10" value="120">
+        </div>
+      </div>
+
+      <div class="row actions">
+        <button id="captureToggleBtn" type="button">开始录屏拼接</button>
+        <button id="autoPaginateBtn" type="button">重新自动分页</button>
+        <button id="exportPdfBtn" type="button">生成 PDF</button>
+      </div>
+
+      <p id="metaInfo" class="meta">请先上传长截图。</p>
+      <p class="privacy">隐私说明：所有处理都在当前浏览器完成，页面不会上传图片到服务器。</p>
+    </section>
+
+    <section class="panel">
+      <h2>分页线微调（拖动红线）</h2>
+      <div id="sourceWrap" class="source-wrap empty">
+        <img id="sourceImage" alt="源长图预览">
+        <div id="cropLayer" class="crop-layer hidden">
+          <div class="crop-mask crop-mask-top"></div>
+          <div class="crop-mask crop-mask-right"></div>
+          <div class="crop-mask crop-mask-bottom"></div>
+          <div class="crop-mask crop-mask-left"></div>
+          <div id="cropBox" class="crop-box"></div>
+          <div id="cropEdgeLeft" data-edge="left" class="crop-edge crop-edge-left"><span>左</span></div>
+          <div id="cropEdgeRight" data-edge="right" class="crop-edge crop-edge-right"><span>右</span></div>
+          <div id="cropEdgeTop" data-edge="top" class="crop-edge crop-edge-top"><span>上</span></div>
+          <div id="cropEdgeBottom" data-edge="bottom" class="crop-edge crop-edge-bottom"><span>下</span></div>
+        </div>
+        <div id="lineLayer" class="line-layer"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>分页预览</h2>
+      <div id="previewGrid" class="preview-grid"></div>
+    </section>
+  </main>
+
+  <div id="previewModal" class="preview-modal hidden">
+    <div class="preview-modal-panel">
+      <div class="preview-modal-head">
+        <div id="previewModalTitle">A4预览</div>
+        <button id="previewModalClose" type="button">关闭</button>
+      </div>
+      <div class="preview-modal-tools">
+        <label for="previewModalDateInput">日期</label>
+        <input id="previewModalDateInput" type="text" placeholder="例如 2026-02-12 或 2026年2月12日">
+        <button id="previewModalDateSheet" type="button">保存到本页</button>
+        <button id="previewModalDateAll" type="button">应用到全部</button>
+      </div>
+      <div class="preview-modal-body">
+        <canvas id="previewModalCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
